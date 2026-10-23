@@ -209,14 +209,8 @@ const tm = (() => {
      * }} XHRRequestInfo
      */
     /**
-     * @param {(
-     *   info: XHRRequestInfo,
-     *   xhr: XMLHttpRequest,
-     * ) => void | 'block'} [onRequest]
-     * @param {(
-     *   info: XHRRequestInfo,
-     *   xhr: XMLHttpRequest,
-     * ) => void | unknown} [onResponse]
+     * @param {(info: XHRRequestInfo, xhr: XMLHttpRequest) => void | 'block'} [onRequest]
+     * @param {(info: XHRRequestInfo, xhr: XMLHttpRequest) => void | unknown} [onResponse]
      */
     onXHR(onRequest, onResponse) {
       const proto = XMLHttpRequest.prototype;

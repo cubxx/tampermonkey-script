@@ -104,17 +104,19 @@
     async 'claude.ai'() {
       const org_id = (await cookieStore.get('lastActiveOrg'))?.value;
       if (!org_id) tool.throw('not found: org_id');
-      const { data: chats } = await (
-        await fetch(
-          `/api/organizations/${org_id}/chat_conversations_v2?` +
-            new URLSearchParams({
-              limit: '100',
-              offset: '0',
-              archived: 'false',
-              consistency: 'eventual',
-            }),
-        )
-      ).json();
+      const chats = (
+        await (
+          await fetch(
+            `/api/organizations/${org_id}/chat_conversations_v2?` +
+              new URLSearchParams({
+                limit: '100',
+                offset: '0',
+                archived: 'false',
+                consistency: 'eventual',
+              }),
+          )
+        ).json()
+      ).data.filter((e) => !e.is_starred);
       if (chats.length == 0) return;
       const res = await (
         await fetch(
@@ -460,19 +462,24 @@
   tm.router('global', {
     'www.zhihu.com': {
       ''() {
-        tm['FnPanel'].push({
-          text: 'Clear Inbox',
-          onclick: async () => {
-            const { data } = await fetch('/api/v4/inbox').then((e) => e.json());
-            await Promise.allSettled(
-              data.map(({ participant: { id } }) =>
-                fetch(`https://www.zhihu.com/api/v4/chat?sender_id=${id}`, {
-                  method: 'delete',
-                }).then((e) => e.json()),
-              ),
-            );
-          },
-        });
+        van.add(
+          tm['FnPanel'],
+          van.tags.button({
+            textContent: 'Clear Inbox',
+            onclick: async () => {
+              const { data } = await fetch('/api/v4/inbox').then((e) =>
+                e.json(),
+              );
+              await Promise.allSettled(
+                data.map(({ participant: { id } }) =>
+                  fetch(`https://www.zhihu.com/api/v4/chat?sender_id=${id}`, {
+                    method: 'delete',
+                  }).then((e) => e.json()),
+                ),
+              );
+            },
+          }),
+        );
       },
     },
 
@@ -492,21 +499,16 @@
     },
 
     'github.com'() {
-      tm['FnPanel'].push(
-        {
-          text: 'Page',
+      van.add(
+        tm['FnPanel'],
+        van.tags.button({
+          textContent: 'Page',
           onclick() {
-            const matches = location.pathname.match(/^\/(.+)\/(.+)/);
-            if (!matches) return;
+            const matches = location.pathname.split('/');
+            if (matches.length != 3) return;
             window.open(`https://${matches[1]}.github.io/${matches[2]}`);
           },
-        },
-        {
-          text: 'Stars',
-          onclick() {
-            window.open(`${location.href}/stargazers`);
-          },
-        },
+        }),
       );
     },
 
