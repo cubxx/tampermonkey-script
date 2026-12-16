@@ -662,15 +662,38 @@
       n: {
         ryqq_v2: {
           async player_radio() {
-            // controls
-            navigator.mediaSession.setActionHandler('nexttrack', () =>
-              $('.btn_next')?.click(),
-            );
-
             // disable document.title for performance
             Object.defineProperty(document, 'title', {
               value: '',
               writable: true,
+            });
+
+            // controls
+            const ms = navigator.mediaSession;
+            ms.setActionHandler('nexttrack', () => $('.btn_next')?.click());
+            ms.metadata ??= new MediaMetadata();
+
+            const md = {
+              title: await $.wait('#song_name'),
+              artist: await $.wait('#singer_name'),
+              album_img: await $.wait('img#song_pic'),
+            };
+            const update_metadata = () => {
+              ms.metadata = new MediaMetadata({
+                title: md.title.textContent,
+                artist: md.artist.childNodes
+                  .values()
+                  .map((e) => e.textContent)
+                  .toArray()
+                  .join(' / '),
+                album: '',
+                artwork: [{ src: md.album_img.src }],
+              });
+            };
+            update_metadata();
+            $.observe(await $.wait('#song_name > a'), update_metadata, {
+              attributes: true,
+              attributeFilter: ['href'],
             });
           },
         },
@@ -682,7 +705,8 @@
         $.injectCss(
           `.feed-card,.bili-feed-card,.bili-video-card{margin-top:0px !important}
 body,.bili-header,.bili-header__bar,.bili-header__banner,.center-search-container{min-width:0px !important}
-main,.bili-header__channel{width:100% !important}`,
+main,.bili-header__channel{width:100% !important}
+.feed-roll-btn{left:0 !important}`,
         );
       },
       video() {
