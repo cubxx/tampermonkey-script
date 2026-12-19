@@ -210,17 +210,56 @@
       ).json();
     },
     async 'www.perplexity.ai'() {
-      const { status } = await (
-        await fetch(
-          '/rest/thread/delete_all_threads?version=2.18&source=default',
-          {
-            method: 'DELETE',
-            headers: { 'content-type': 'application/json' },
-            body: '{"delete_all":true}',
+      const pplx =
+        (await cookieStore.get('__Host-pplx-last-active-account'))?.value ?? '';
+      const {
+        data: {
+          viewer: {
+            recentGroup: {
+              items: { edges },
+            },
           },
-        )
+        },
+      } = await (
+        await fetch('/api/graphql', {
+          method: 'post',
+          headers: {
+            'content-type': 'application/json',
+            'x-pplx-account': pplx,
+          },
+          body: JSON.stringify({
+            operationName: 'LibraryItemsRelayQuery',
+            variables: {
+              sortOrder: 'NEWEST',
+              itemTypes: ['THREAD'],
+              excludedSources: ['MCP'],
+              includeSearchPreview: false,
+              includePins: false,
+              includeFirstMessagePreview: false,
+            },
+            extensions: {
+              persistedQuery: {
+                version: 1,
+                sha256Hash:
+                  '8494b32ea4c813b353e674c2781c82bda9f6b6473df887e1170f42da3f6ae9e0',
+              },
+            },
+          }),
+        })
       ).json();
-      if (status !== 'success') throw Error(`status is ${status}`);
+      await (
+        await fetch('/rest/thread', {
+          method: 'delete',
+          headers: {
+            'content-type': 'application/json',
+            'x-pplx-account': pplx,
+          },
+          body: JSON.stringify({
+            context_uuids: edges.map((e) => e.node.object.contextUUID),
+            read_write_token: '',
+          }),
+        })
+      ).json();
     },
   };
 
